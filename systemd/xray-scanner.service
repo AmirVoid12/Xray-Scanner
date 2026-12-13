@@ -1,0 +1,15 @@
+[Unit]
+Description=Xray-Scanner (fetch, test and apply Xray outbounds)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=@INSTALL_DIR@
+ExecStart=@INSTALL_DIR@/venv/bin/python main.py -loop --cpu @CPU@ --thread @THREADS@
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

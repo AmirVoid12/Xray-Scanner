@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Local runtime state (never commit your source URL / API key)
+config/settings.json
+data/
+configs.txt
+result.json
+country_result.json
+*.bak.*
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
