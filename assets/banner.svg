@@ -1,1 +1,57 @@
-²ø1šYì
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="240" viewBox="0 0 960 240" role="img" aria-label="Xray-Scanner">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#15161d"/>
+      <stop offset="1" stop-color="#0b0c11"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffbe0" stop-opacity=".95"/>
+      <stop offset=".55" stop-color="#fdeea0" stop-opacity=".62"/>
+      <stop offset="1" stop-color="#f3d96b" stop-opacity=".42"/>
+    </linearGradient>
+    <linearGradient id="text" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffbe0"/>
+      <stop offset="1" stop-color="#f1dc82"/>
+    </linearGradient>
+    <radialGradient id="halo" cx=".16" cy=".5" r=".55">
+      <stop offset="0" stop-color="#fdeea0" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#fdeea0" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+  </defs>
+  <rect width="960" height="240" rx="28" fill="url(#bg)"/>
+  <rect width="960" height="240" rx="28" fill="url(#halo)"/>
+  <rect x="1" y="1" width="958" height="238" rx="27" fill="none" stroke="#fff6c8" stroke-opacity=".14" stroke-width="2"/>
+  <g transform="translate(34 28) scale(.74)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#fdeea0" stroke-opacity=".5" stroke-width="22" filter="url(#glow)">
+      <path d="M52 86 L110 170 M110 86 L52 170"/>
+      <path d="M200 98 C190 84 144 82 146 108 C148 134 200 122 202 150 C204 178 154 178 142 160"/>
+    </g>
+    <g stroke="url(#glass)" stroke-width="22">
+      <path d="M52 86 L110 170 M110 86 L52 170"/>
+      <path d="M200 98 C190 84 144 82 146 108 C148 134 200 122 202 150 C204 178 154 178 142 160"/>
+    </g>
+    <g stroke="#ffffff" stroke-opacity=".5" stroke-width="3" transform="translate(-1 -2)">
+      <path d="M48 80 L106 164 M106 80 L48 164"/>
+      <path d="M200 92 C190 78 144 76 146 102 C148 128 200 116 202 144"/>
+    </g>
+  </g>
+  <text x="260" y="112" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="64" font-weight="800" fill="url(#text)" fill-opacity=".92">Xray-Scanner</text>
+  <text x="262" y="156" font-family="'JetBrains Mono', Consolas, monospace" font-size="22" fill="#a39a6e">scan  &#8250;  sort by country  &#8250;  serve</text>
+  <g fill="#fdeea0" fill-opacity=".14" stroke="#fdeea0" stroke-opacity=".45" stroke-width="1.5">
+    <rect x="262" y="178" width="92" height="30" rx="15"/>
+    <rect x="364" y="178" width="92" height="30" rx="15"/>
+    <rect x="466" y="178" width="92" height="30" rx="15"/>
+    <rect x="568" y="178" width="92" height="30" rx="15"/>
+    <rect x="670" y="178" width="108" height="30" rx="15"/>
+  </g>
+  <g font-family="'JetBrains Mono', Consolas, monospace" font-size="17" fill="#fdeea0" text-anchor="middle">
+    <text x="308" y="199">VLESS</text>
+    <text x="410" y="199">VMess</text>
+    <text x="512" y="199">Trojan</text>
+    <text x="614" y="199">SS</text>
+    <text x="724" y="199">Hysteria2</text>
+  </g>
+</svg>

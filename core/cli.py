@@ -34,6 +34,7 @@ HELP = """usage: scanner [command]
   set [NAME VALUE]       show or change a setting
   auto on|off            background auto-update service
   auto countries on|off  also add new countries automatically
+  core                   update Xray-core to the latest release
   logs [CC]              follow logs
 """
 
@@ -57,9 +58,10 @@ def cmd_status(s, args):
         up = countries.systemctl("is-active", "--quiet", unit)
         return f"{C.GREEN}● active{C.RESET}" if up else f"{C.GRAY}○ stopped{C.RESET}"
     print(banner.rule("services"))
-    print(f"  ⚙️  auto update     {state(SERVICE)}")
-    print(f"  🌍 auto countries  {C.GREEN + 'on' if s['autoCountries'] else C.GRAY + 'off'}{C.RESET}")
-    print(f"  🧠 cpu × threads   {s['cpu']} × {s['threads']}   every {s['cycleIntervalSeconds']}s")
+    print(f"  auto update     {state(SERVICE)}")
+    print(f"  auto countries  {C.GREEN + 'on' if s['autoCountries'] else C.GRAY + 'off'}{C.RESET}")
+    print(f"  xray-core       {xray_version(s['xrayBinary'])}")
+    print(f"  cpu × threads   {s['cpu']} × {s['threads']}   every {s['cycleIntervalSeconds']}s")
     print(banner.rule("countries"))
     if not s["countries"]:
         print("  no country is served yet:  scanner countries  →  scanner add DE")
@@ -170,6 +172,29 @@ def cmd_logs(s, args):
         pass
 
 
+CORE_INSTALLER = "https://github.com/XTLS/Xray-install/raw/main/install-release.sh"
+
+
+def xray_version(binary):
+    try:
+        out = subprocess.run([binary, "version"], capture_output=True, text=True).stdout
+        return out.split()[1] if out.startswith("Xray") else "unknown"
+    except OSError:
+        return "not installed"
+
+
+def cmd_core(s, args):
+    before = xray_version(s["xrayBinary"])
+    logger.step(f"updating Xray-core (current: {before}) ...")
+    cmd = f'curl -fsSL "{CORE_INSTALLER}" -o /tmp/xray-install.sh && bash /tmp/xray-install.sh install'
+    if subprocess.run(["bash", "-c", cmd]).returncode != 0:
+        raise SystemExit("Xray-core update failed (network or permissions?)")
+    after = xray_version(s["xrayBinary"])
+    logger.ok(f"Xray-core {before} -> {after}" if before != after else f"Xray-core {after} is already the latest")
+    for cc in s["countries"]:
+        countries.systemctl("try-restart", countries.UNIT.format(cc))
+
+
 def cmd_update(s, args):
     daemon.cycle(s)
 
@@ -177,18 +202,19 @@ def cmd_update(s, args):
 COMMANDS = {
     "status": cmd_status, "update": cmd_update, "countries": cmd_countries, "add": cmd_add,
     "rm": cmd_rm, "show": cmd_show, "sources": cmd_sources, "set": cmd_set,
-    "auto": cmd_auto, "logs": cmd_logs,
+    "auto": cmd_auto, "logs": cmd_logs, "core": cmd_core,
 }
 
 MENU = [
-    ("📊 وضعیت / status", "status", None),
-    ("🔬 اسکن همین حالا / update", "update", None),
-    ("🌍 لیست کشورها / countries", "countries", None),
-    ("➕ افزودن کشور / add", "add", "country codes: "),
-    ("➖ حذف کشور / remove", "rm", "country codes: "),
-    ("🧩 نودهای یک کشور / show", "show", "country code: "),
-    ("⚙️  تنظیمات / settings", "set", "name value (empty = show): "),
-    ("🤖 آپدیت خودکار / auto", "auto", "on | off | countries on: "),
+    ("وضعیت / status", "status", None),
+    ("اسکن همین حالا / update", "update", None),
+    ("لیست کشورها / countries", "countries", None),
+    ("افزودن کشور / add", "add", "country codes: "),
+    ("حذف کشور / remove", "rm", "country codes: "),
+    ("نودهای یک کشور / show", "show", "country code: "),
+    ("تنظیمات / settings", "set", "name value (empty = show): "),
+    ("آپدیت خودکار / auto", "auto", "on | off | countries on: "),
+    ("آپدیت Xray-core / core", "core", None),
 ]
 
 
@@ -197,9 +223,9 @@ def menu():
         print(LOGO)
         for i, (label, _, _) in enumerate(MENU, 1):
             print(f"   {C.ACCENT}{i}{C.RESET}) {label}")
-        print(f"   {C.ACCENT}0{C.RESET}) 🚪 خروج / exit\n")
+        print(f"   {C.ACCENT}0{C.RESET}) خروج / exit\n")
         try:
-            choice = input("  ❯ ").strip()
+            choice = input("  ").strip()
             if choice == "0":
                 return
             if not (choice.isdigit() and 1 <= int(choice) <= len(MENU)):

@@ -35,8 +35,8 @@ fi
 if [[ -t 1 ]]; then D=$'\033[2m'; else D=""; fi
 step() { echo "${C}${B} ▸${N} ${B}$*${N}"; }
 ok()   { echo "${G}${B} ✔${N} $*"; }
-warn() { echo "${Y}${B} ⚠${N} $*" >&2; }
-die()  { echo "${R}${B} ✘${N} $*" >&2; exit 1; }
+warn() { echo "${Y}${B} !${N} $*" >&2; }
+die()  { echo "${R}${B} x${N} $*" >&2; exit 1; }
 
 banner() {
   echo
@@ -60,7 +60,7 @@ Usage: sudo ./install.sh [options]
   --dir PATH        install directory            (default: ${INSTALL_DIR})
   --cpu N           worker processes for the service (default: half of the CPU cores)
   --thread N        threads per worker           (default: 4)
-  --skip-xray       do not install Xray-core (use an existing installation)
+  --skip-xray       do not install/update Xray-core (use an existing installation)
   --no-service      do not install/enable the systemd service
   --uninstall       remove the service and the install directory (keeps Xray-core)
   -y, --yes         do not ask for confirmation
@@ -142,19 +142,35 @@ install_packages() {
 }
 
 # --------------------------------------------------------------------------- xray-core
+xray_version() {
+  xray version 2>/dev/null | sed -n '1s/^Xray \([0-9][0-9.]*\).*/\1/p'
+}
+
 install_xray() {
   if [[ $SKIP_XRAY -eq 1 ]]; then
+    command -v xray >/dev/null 2>&1 || warn "--skip-xray given but no xray binary was found."
     warn "skipping Xray-core installation (--skip-xray)."
     return
   fi
-  if command -v xray >/dev/null 2>&1; then
-    ok "Xray-core already installed: $(xray version 2>/dev/null | sed -n 1p)"
+  local before after script
+  before="$(command -v xray >/dev/null 2>&1 && xray_version || true)"
+  step "Installing the latest Xray-core${before:+ (current: ${before})}"
+  script="$(mktemp)"
+  if curl -fsSL -o "$script" "$XRAY_INSTALL_URL" && bash "$script" install; then
+    rm -f "$script"
+  else
+    rm -f "$script"
+    command -v xray >/dev/null 2>&1 || die "Xray-core installation failed."
+    warn "could not update Xray-core, keeping version ${before:-unknown}."
     return
   fi
-  step "Installing Xray-core (official XTLS/Xray-install script)"
-  bash -c "$(curl -fsSL "$XRAY_INSTALL_URL")" @ install
   command -v xray >/dev/null 2>&1 || die "Xray-core installation failed."
-  ok "installed: $(xray version 2>/dev/null | sed -n 1p)"
+  after="$(xray_version)"
+  if [[ -n "$before" && "$before" == "$after" ]]; then
+    ok "Xray-core ${after} is already the latest"
+  else
+    ok "Xray-core ${after} installed"
+  fi
 }
 
 # --------------------------------------------------------------------------- app files
@@ -234,6 +250,7 @@ install_service() {
     || warn "could not start xray.service — check: journalctl -u xray -e"
   systemctl enable "${SERVICE_NAME}.service" >/dev/null 2>&1
   systemctl restart "${SERVICE_NAME}.service"
+  systemctl try-restart 'xray-country@*.service' >/dev/null 2>&1 || true
   ok "auto service enabled and started"
 }
 
@@ -254,4 +271,5 @@ echo "  ${C}${B}scanner countries${N}          ${D}countries found in the last s
 echo "  ${C}${B}scanner add DE NL${N}          ${D}one service per country (socks + http)${N}"
 echo "  ${C}${B}scanner set cpu 4${N}          ${D}scan workers${N}"
 echo "  ${C}${B}scanner auto countries on${N}  ${D}serve new countries automatically${N}"
+echo "  ${C}${B}scanner core${N}               ${D}update Xray-core to the latest release${N}"
 echo

@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   shell:
-    name: 🐚 install.sh
+    name: install.sh
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,7 +20,7 @@ jobs:
         run: bash -n install.sh && bash install.sh --help
 
   python:
-    name: 🐍 Python ${{ matrix.python }}
+    name: Python ${{ matrix.python }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

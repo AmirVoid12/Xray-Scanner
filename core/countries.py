@@ -14,7 +14,7 @@ UNIT = "xray-country@{}.service"
 
 
 def flag(cc):
-    return "".join(chr(0x1F1E6 + ord(c) - 65) for c in cc) if valid_code(cc) else "🏳"
+    return "".join(chr(0x1F1E6 + ord(c) - 65) for c in cc) if valid_code(cc) else "  "
 
 
 def valid_code(cc):
