@@ -16,3 +16,7 @@ country_result.json
 .idea/
 .vscode/
 .DS_Store
+
+# Tests are kept out of the repo
+tests/
+.pytest_cache/

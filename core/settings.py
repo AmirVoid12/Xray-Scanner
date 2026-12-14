@@ -15,6 +15,23 @@ DEFAULT_SETTINGS = {
     # Where -loop fetches proxy links from: an http(s) URL or a local file path.
     # The content is one link per line (or a base64 subscription).
     "sourceUrl": "",
+    # Multi-source list used by `scanner` (one URL per line).
+    "sourcesFile": os.path.join(CONFIG_DIR, "sources.txt"),
+    "cpu": max(1, (os.cpu_count() or 2) // 2),
+    "threads": 4,
+    "maxNodesPerScan": 1500,
+    "daemonDownloadUrl": "https://speed.cloudflare.com/__down?bytes=1000000",
+    "countries": {},
+    "autoCountries": False,
+    "autoCountryMinNodes": 3,
+    "nodesPerCountry": 10,
+    "minStability": 0.5,
+    "countryBasePort": 11000,
+    "countryListen": "127.0.0.1",
+    "countryUser": "",
+    "countryPass": "",
+    "manageMainConfig": True,
+    "mainMaxNodes": 20,
     "scannerDir": os.path.join(PROJECT_ROOT, "data"),
     "socksBasePort": 30000,
     "readyTimeout": 6,

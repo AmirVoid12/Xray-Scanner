@@ -15,6 +15,8 @@ class C:
     CYAN = "\033[36m" if _ENABLED else ""
     WHITE = "\033[37m" if _ENABLED else ""
     GRAY = "\033[90m" if _ENABLED else ""
+    ACCENT = "\033[38;5;229m" if _ENABLED else ""      # pale glass yellow
+    ACCENT_DIM = "\033[38;5;186m" if _ENABLED else ""
 
 
 def ok(text):

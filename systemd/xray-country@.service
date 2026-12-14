@@ -1,0 +1,15 @@
+[Unit]
+Description=Xray-Scanner inbound for country %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+LoadCredential=config.json:@INSTALL_DIR@/data/countries/%i/config.json
+ExecStart=@XRAY@ run -c ${CREDENTIALS_DIRECTORY}/config.json
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

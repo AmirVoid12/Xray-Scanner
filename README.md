@@ -1,275 +1,213 @@
 <div align="center">
 
-# Xray-Scanner
+<img src="assets/banner.svg" alt="Xray-Scanner" width="720">
 
-**Fetch, test and rotate proxy configs for [Xray-core](https://github.com/XTLS/Xray-core) — automatically.**
+**fetch ⟶ real tests ⟶ sort by country ⟶ one service per country**
 
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Python](https://img.shields.io/badge/python-3.8%2B-3776AB)
 ![Platform](https://img.shields.io/badge/platform-linux-lightgrey)
+![Core](https://img.shields.io/badge/core-Xray--core-fdeea0)
+[![CI](https://github.com/AmirVoid12/Xray-Scanner/actions/workflows/ci.yml/badge.svg)](https://github.com/AmirVoid12/Xray-Scanner/actions/workflows/ci.yml)
 
 English · [فارسی](README.fa.md)
 
 </div>
 
-Xray-Scanner takes a list of proxy links, runs every one of them through a real local Xray instance,
-measures **latency, download/upload speed and exit country**, and keeps only the good ones in your Xray
-config behind a load-balancer. Run it once, or leave it running as a service that refreshes the list and
-removes dead proxies for you.
+**XS** is an auto scanner for [Xray-core](https://github.com/XTLS/Xray-core). It pulls proxy links from several sources,
+tests each one through a real local Xray (latency, speed, exit country), ranks them by **stability**, and keeps every
+country separate. Enable any country with one command and it gets **its own service and its own port**. 🌍
 
-## Features
+## ✨ Features
 
-- **Protocols:** VLESS (TCP · WS · gRPC · HTTP/2 · XHTTP · HTTPUpgrade · KCP, with TLS or REALITY), VMess,
-  Trojan, Shadowsocks, SOCKS and Hysteria2.
-- **Real tests**, not just a TCP ping: every link gets its own Xray process and is probed end to end.
-- **Fast:** worker processes × threads, fully configurable.
-- **Safe changes:** every write is backed up, validated with `xray run -test`, and rolled back if the service
-  doesn't come back up.
-- **Self-cleaning:** `-auto` removes dead outbounds, but refuses to wipe your config if *everything* failed
-  (e.g. your network is down).
-- **Country pinning** and **reports** for the outbounds already in your config.
-- **Continuous mode** (`-loop`) with a ready-made systemd service.
-- Understands plain link lists and **base64 subscriptions**.
+- 🌍 **Country separation:** nodes are grouped by their real exit country (🇩🇪 Germany, 🇳🇱 Netherlands, ...); only stable ones are kept.
+- 🧩 **One service per country:** each country runs as its own systemd unit with a fixed SOCKS/HTTP port pair and a balancer over its best nodes.
+- 📈 **Stability ranking:** every node's pass/fail history is tracked; most stable first, then lowest latency.
+- 🤖 **Auto mode:** a background service refetches, rescans and refreshes everything every 30 minutes, and can add new countries by itself.
+- 📚 **Multiple sources:** `config/sources.txt` (plain links or base64 subscriptions, deduplicated).
+- ⚙️ **One command:** `scanner` has an interactive menu and direct commands. Tune CPU, threads and more from it.
+- 🔒 **Safe by default:** ports bind to `127.0.0.1`; without a username/password they never go public.
+- 🛡️ **No leaks:** if every node of a country dies, traffic is blocked instead of leaving directly.
+- 🔌 **Protocols:** VLESS (TCP · WS · gRPC · HTTP/2 · XHTTP · HTTPUpgrade · KCP over TLS or REALITY), VMess, Trojan, Shadowsocks, SOCKS, Hysteria2.
 
-## How it works
+## 🚀 Install
 
-```
-  source (URL or file) ── one link per line, or a base64 subscription
-          │
-          ▼
-     ┌─────────┐   each link → its own Xray instance → latency · download · upload · country
-     │  scan   │ ─────────────────────────────────────────────────────────────┐
-     └─────────┘                                                              ▼
-                                                                         result.json
-                                                                              │
-   ┌──────────────────────────────────────────────────────────────────────────┘
-   ▼
- ┌────────┐   backup → add proxy-1, proxy-2 … → balancer + observatory → validate → restart
- │ append │ ────────────────────────────────────────────────────────────────► xray config
- └────────┘                                                                       ▲
- ┌────────┐   probe every proxy-* → drop the dead ones → validate → restart       │
- │  auto  │ ──────────────────────────────────────────────────────────────────────┘
- └────────┘
-```
-
-## Install (Linux)
-
-**Requirements:** a Linux machine, root access, Python 3.8+ and `curl`. systemd is used for the service but is optional.
-
-### One command
+**Requirements:** Linux with systemd, root access, internet. Everything else (Python, Xray-core, venv) is installed for you.
 
 ```bash
 git clone https://github.com/AmirVoid12/Xray-Scanner.git
 cd Xray-Scanner
-sudo ./install.sh --source "https://example.com/configs.txt"
+sudo ./install.sh
 ```
 
-The installer will:
+Or pick countries and CPU right away:
 
-1. install `python3`, `venv`, `pip`, `curl` with your package manager (apt, dnf, yum, pacman, zypper);
-2. install **Xray-core** with the official [XTLS/Xray-install](https://github.com/XTLS/Xray-install) script;
-3. copy the project to `/opt/xray-scanner` and create a private virtualenv with the Python dependencies;
-4. create `config/settings.json`, and — only if you have no Xray config yet — a working starter config
-   (SOCKS `127.0.0.1:10808`, HTTP `127.0.0.1:10809`); an existing config is never overwritten;
-5. install the `xray-scanner` systemd service, and start it right away if a source was given.
+```bash
+sudo ./install.sh --countries DE,NL,US --cpu 4 --auto-countries
+```
 
 | Option | Meaning |
 | --- | --- |
-| `--source URL` | where to fetch proxy links from — a URL or a local file |
+| `--countries DE,NL` | serve these countries from the start |
+| `--auto-countries` | serve every new country found by a scan |
+| `--source URL` | add one more source to `config/sources.txt` |
+| `--cpu N` / `--thread N` | scan processes / threads per process |
 | `--dir PATH` | install directory (default `/opt/xray-scanner`) |
-| `--cpu N` / `--thread N` | worker processes / threads per worker for the service |
-| `--skip-xray` | don't install Xray-core, use the one you already have |
-| `--no-service` | don't install the systemd service |
-| `--uninstall` | remove the service and install directory (Xray-core is kept) |
-| `-y`, `--yes` | don't ask for confirmation |
+| `--skip-xray` | do not install Xray-core |
+| `--no-service` | do not install systemd services |
+| `--uninstall` | remove everything (Xray-core is kept) |
+| `-y` | no confirmation prompts |
 
-Update later with `git pull && sudo ./install.sh` — your settings and data are kept.
+The installer: installs packages → installs Xray-core with the official script → creates a venv → installs the `scanner`
+command → installs the services. To update: `git pull && sudo ./install.sh` (settings and data are kept).
 
-### Manual install
-
-```bash
-# 1. Xray-core (official installer; run it again any time to update)
-bash -c "$(curl -L https://github.com/XTLS/Xray-install/raw/main/install-release.sh)" @ install
-
-# 2. Python dependencies
-git clone https://github.com/AmirVoid12/Xray-Scanner.git && cd Xray-Scanner
-python3 -m venv venv
-./venv/bin/pip install -r requirements.txt
-
-# 3. Run
-./venv/bin/python main.py -h
-```
-
-> Hysteria2 links need a recent Xray-core. If they all fail with `invalid_config`, update Xray-core.
-
-## Giving it a source
-
-The *source* is where the proxy links come from. It can be:
-
-- an **`http(s)` URL** — a subscription link or any page that returns the list;
-- a **local file path** (`/path/to/configs.txt` or `file:///path/to/configs.txt`).
-
-The content is **one link per line** — blank lines and lines starting with `#` are ignored, duplicates are
-dropped. A **base64-encoded subscription** works too.
-
-```text
-# configs.txt
-vless://UUID@example.com:443?type=ws&security=tls&sni=example.com&path=%2Fws#my-vless
-vmess://eyJ2IjoiMiIsInBzIjoi...
-trojan://password@example.com:443?security=tls&sni=example.com#my-trojan
-ss://YWVzLTI1Ni1nY206c2VjcmV0@1.2.3.4:8388#my-ss
-hysteria2://secret@example.com:443?sni=example.com#my-hy2
-```
-
-Three ways to set it:
+## 🕹️ Quick start
 
 ```bash
-# a) at install time
-sudo ./install.sh --source "https://example.com/configs.txt"
-
-# b) in the settings file (used by -loop and the service)
-sudo nano /opt/xray-scanner/config/settings.json        # set "sourceUrl"
-sudo systemctl restart xray-scanner
-
-# c) for a one-off scan, just pass the file
-python3 main.py -scan configs.txt -output result.json
+scanner update          # 1) fetch the sources and scan everything
+scanner countries       # 2) see which countries have healthy nodes
+scanner add DE NL       # 3) serve these countries (one service each)
+scanner status          # 4) ports and service states
 ```
 
-> Keep your private subscription URL / API key only in `config/settings.json` — it is git-ignored.
+`scanner countries` looks like this:
 
-## Usage
+```
+      COUNTRY  NODES  STABILITY         BEST     SERVED
+  🇩🇪  DE       14     ████████░░  82%    38ms   ✔
+  🇳🇱  NL       11     ███████░░░  74%    41ms   ✔
+  🇺🇸  US        9     ██████░░░░  63%    96ms
+```
+
+Then use a country's proxy:
 
 ```bash
-python3 main.py [command] [options]
+curl -x socks5h://127.0.0.1:11000 https://ifconfig.me     # first country (SOCKS)
+curl -x http://127.0.0.1:11003    https://ifconfig.me     # second country (HTTP)
 ```
+
+> 💡 Each country gets a port pair (SOCKS, then HTTP) starting at `11000`, fixed forever. `scanner status` shows the exact ports.
+
+## 🧰 Commands
+
+Run `scanner` with no arguments for the interactive menu.
 
 | Command | What it does |
 | --- | --- |
-| `-scan FILE` `-output result.json` | test every link in `FILE` and save the working ones, fastest first |
-| `-append XRAY_CONFIG` `-result result.json` | add the best scanned links to an Xray config as `proxy-1`, `proxy-2`, … and wire up the balancer |
-| `-auto` | health-check the `proxy-*` outbounds and remove the dead ones |
-| `-report XRAY_CONFIG` `-output country_result.json` | probe every outbound in a config without changing it |
-| `-filter-country CC` `-country-result country_result.json` | restrict the balancer to one country (e.g. `DE`) |
-| `-loop` | run the whole pipeline forever: fetch source → scan → append → auto |
+| `scanner status` | services, per-country ports and main settings |
+| `scanner update` | fetch, scan and refresh countries right now |
+| `scanner countries` | countries found, with node count, stability and best latency |
+| `scanner add DE NL` | serve a country (service + fixed port) |
+| `scanner rm DE` | stop and remove a country |
+| `scanner show DE` | a country's nodes and where its files are |
+| `scanner sources` | list sources; `scanner sources add URL` / `scanner sources rm URL` |
+| `scanner set` | show settings; `scanner set cpu 4` to change one |
+| `scanner auto on` / `off` | turn the auto-update service on or off |
+| `scanner auto countries on` | automatically serve new countries with enough nodes |
+| `scanner logs [DE]` | follow the main service's log, or one country's |
 
-| Option | Meaning |
-| --- | --- |
-| `--cpu N` | worker processes (default: half of your cores) |
-| `--thread N` | threads per worker (default: 4) |
-| `-config PATH` | Xray config to use instead of the one in `settings.json` |
-| `--no-restart` | change the config but don't restart the Xray service |
-| `--version` | print the version |
+### ⚙️ Settings (`scanner set NAME VALUE`)
 
-### Typical workflows
+| Name | Default | Meaning |
+| --- | --- | --- |
+| `cpu` | half the cores | scan processes |
+| `threads` | `4` | threads per process |
+| `interval` | `1800` | seconds between auto cycles (minimum 60) |
+| `max-scan` | `1500` | links tested per cycle at most |
+| `per-country` | `10` | nodes behind each country's balancer at most |
+| `min-stability` | `0.5` | minimum stability (0-1) to enter a country |
+| `min-auto-nodes` | `3` | nodes a country needs to be added automatically |
+| `listen` | `127.0.0.1` | address the country ports listen on |
+| `user` / `pass` | empty | SOCKS/HTTP credentials (required for non-local listen) |
+| `main` | `on` | also manage the main Xray config |
+
+> `cpu` and `threads` apply from the next cycle. Changes to `listen`, `user`, `pass` and `per-country` reach the countries on `scanner update` or `scanner add`.
+
+## 🔭 How it works
+
+```
+  📚 sources.txt ──► links (merged + deduplicated)
+                          │
+                          ▼
+                 🔬 real scan through Xray
+          latency · download speed · exit country
+                          │
+                          ▼
+             📈 per-node stability history
+                          │
+          ┌───────────────┼───────────────┐
+          ▼               ▼               ▼
+        🇩🇪 DE           🇳🇱 NL           🇺🇸 US     ... one group each
+   ┌──────────────┐ ┌──────────────┐
+   │ xray-country │ │ xray-country │   a service + leastPing balancer
+   │  @DE.service │ │  @NL.service │   socks :11000   http :11001
+   └──────────────┘ └──────────────┘
+```
+
+1. 📥 **Fetch:** every URL in `config/sources.txt` is downloaded in parallel.
+2. 🧪 **Test:** half of the scan capacity goes to known nodes, half to new ones.
+3. 🗂️ **Group:** healthy nodes are grouped by exit country; the most stable rise to the top.
+4. 🧩 **Build:** each enabled country gets an Xray config validated with `xray run -test`; if it fails, the old one stays.
+5. 🔁 **Apply:** a country's service restarts only when its config really changed.
+
+## 📁 Per-country files
+
+```
+/opt/xray-scanner/data/countries/DE/
+├── config.json        this country's Xray config
+├── links.txt          node links, one per line
+└── sub_base64.txt     the same links as a base64 subscription
+```
+
+## 🔐 Security
+
+- Ports bind to `127.0.0.1` by default. To expose them, first `scanner set user` and `scanner set pass`, then `scanner set listen 0.0.0.0`.
+- If listen is public but no username/password is set, XS falls back to `127.0.0.1` and warns.
+- Each country service runs with `DynamicUser` and `NoNewPrivileges`.
+- Settings and data (`config/settings.json`, `data/`) are git-ignored.
+
+## 🧪 Manual mode (advanced)
+
+`main.py` keeps the step-by-step tools (scan a file, append to the main Xray config, drop dead outbounds, lock to one country):
 
 ```bash
-# Scan a list, then put the best results into your Xray config
 python3 main.py -scan configs.txt -output result.json --cpu 4 --thread 4
 sudo python3 main.py -append /usr/local/etc/xray/config.json -result result.json
-
-# Remove proxies that stopped working
-sudo python3 main.py -auto --cpu 4 --thread 4
-
-# See where your outbounds exit, then keep only German ones
-python3 main.py -report /usr/local/etc/xray/config.json -output country_result.json
-sudo python3 main.py -filter-country DE -country-result country_result.json \
-                     -config /usr/local/etc/xray/config.json
-
-# Do all of it continuously
-sudo python3 main.py -loop --cpu 4 --thread 4
+sudo python3 main.py -auto
+python3 main.py -h
 ```
 
-How `-append` ranks results: `download + 0.5 × upload − 5 × latency(s)`. Duplicates (same protocol, host and
-port) are skipped. Set `minDownloadMbps` to drop slow ones.
+## 🛠️ Troubleshooting
 
-> A country pin made with `-filter-country` is reset the next time `-append` adds new configs (in `-loop`
-> mode: when the source changes). Run `-report` and `-filter-country` again afterwards.
-
-Use the proxy once Xray is running:
-
-```bash
-curl -x socks5h://127.0.0.1:10808 https://ifconfig.me
-```
-
-## Running as a service
-
-```bash
-systemctl status xray-scanner          # state
-journalctl -u xray-scanner -f          # live logs
-sudo systemctl restart xray-scanner    # after editing settings.json
-sudo systemctl disable --now xray-scanner
-```
-
-Every cycle: download the source → if it changed, scan and append → health-check with `-auto` → sleep
-`cycleIntervalSeconds` (30 min by default). If the source is unchanged, scanning is skipped; if every proxy is
-healthy, Xray is not restarted.
-
-## Configuration
-
-`config/settings.json` is created on first run with these defaults:
-
-| Key | Default | Meaning |
-| --- | --- | --- |
-| `sourceUrl` | `""` | URL or file with the proxy links (required for `-loop`) |
-| `xrayBinary` | `/usr/local/bin/xray` | path to Xray (falls back to `$PATH`) |
-| `xrayConfigPath` | `/usr/local/etc/xray/config.json` | Xray config that gets modified |
-| `serviceName` | `xray` | systemd service restarted after changes |
-| `balancerTag` | `balancer-main` | balancer that `-append` creates / updates |
-| `scannerDir` | `<project>/data` | where `-loop` keeps `configs.txt`, `result.json` and its state |
-| `socksBasePort` | `30000` | first local port used by test instances |
-| `readyTimeout` | `6` | seconds to wait for a test instance to start |
-| `requestTimeout` | `15` | seconds per probe request |
-| `latencyUrl` / `downloadUrl` / `uploadUrl` | Cloudflare speed test | endpoints used for probing (change `bytes=` in `downloadUrl` for a larger/smaller download) |
-| `uploadBytes` | `5000000` | upload payload size (`0` disables the upload test) |
-| `geoUrl` | `ip-api.com` | endpoint that returns the exit country |
-| `retryOnFail` | `true` | retry a failed link once while scanning |
-| `maxAttempts` | `3` | attempts per outbound in `-auto` before it is removed |
-| `minDownloadMbps` | `0` | minimum download speed for `-append` |
-| `cycleIntervalSeconds` | `1800` | pause between `-loop` cycles |
-| `sleepAfterScan` / `sleepBeforeAuto` | `5` / `10` | short pauses inside a cycle |
-| `downloadRetries` / `downloadRetryDelay` / `downloadTimeout` | `10` / `5` / `300` | source download behaviour |
-
-## Safety
-
-- Before every change the config is copied to `config.json.bak.<timestamp>`.
-- The new config must pass `xray run -test` or nothing is written.
-- If the service fails to restart or isn't active afterwards, the backup is restored automatically.
-- `-auto` never wipes the config when every probe fails — that almost always means the network is down.
-
-## Troubleshooting
-
-| Symptom | Fix |
+| Problem | Fix |
 | --- | --- |
-| `xray binary not found` | install Xray-core (`sudo ./install.sh`) or set `xrayBinary` |
-| `no source configured` | set `sourceUrl` in `config/settings.json` |
-| everything fails with `latency_probe_failed` | the test URLs may be blocked from your network — change `latencyUrl` / `downloadUrl` |
-| everything fails with `invalid_config` | your Xray-core is too old for those links — update it |
-| countries show `-` | the `geoUrl` service is rate-limited or blocked — try another one |
-| `socks_port_not_ready` often | raise `readyTimeout`, or lower `--cpu` / `--thread` |
-| `Permission denied` on restart | run with `sudo`, or use `--no-restart` and restart Xray yourself |
-| a port is already in use | change `socksBasePort` |
+| `scanner countries` shows no results | run `scanner update` once (the first scan takes a few minutes) |
+| I added a country but its service is not up | it has no healthy node until the next scan; check `scanner logs DE` |
+| every node fails | the probe URLs (`latencyUrl`/`downloadUrl`) may be blocked on your network, or Xray-core is too old |
+| unknown country (`-`) | the `geoUrl` service is rate-limiting; set another one |
+| `systemctl failed` | install with `sudo ./install.sh`; without systemd run `scanner daemon` by hand |
 
-## Project layout
+## 🗺️ Project layout
 
 ```
 Xray-Scanner/
-├── main.py                 CLI entry point
-├── install.sh              one-command Linux installer
-├── requirements.txt
+├── scanner                 main command (menu + CLI)
+├── install.sh              one-command installer
+├── main.py                 manual tools
+├── assets/                 XS logo and banner
 ├── config/
-│   └── xray_config.default.json   starter Xray config (SOCKS + HTTP inbound, balancer)
-├── core/                   scan · append · auto · report · country · loop · probes · settings
-├── protocols/              link parsers → Xray outbounds (vless, vmess, trojan, ss, socks, hysteria)
-├── systemd/xray-scanner.service
-└── tests/
+│   ├── sources.txt         source list
+│   └── xray_config.default.json
+├── core/                   scan · countries · stability · daemon · cli
+├── protocols/              link → Xray outbound (vless, vmess, trojan, ss, socks, hysteria)
+├── .github/                CI and release workflows
+├── systemd/                xray-scanner.service and xray-country@.service
 ```
 
-## Development
+## 🧑‍💻 Development
 
-```bash
-python3 -m unittest discover -s tests -v
-```
+Every push runs CI (ShellCheck for `install.sh`, compile and smoke checks on Python 3.9–3.13). Pushing a `v*` tag publishes a release.
 
-## License
+## 📄 License
 
 [MIT](LICENSE)

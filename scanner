@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+import sys
+
+from core.cli import main
+
+try:
+    main()
+except KeyboardInterrupt:
+    sys.exit(130)

@@ -7,7 +7,7 @@ def _ts():
 
 
 def info(msg, tag="INFO"):
-    print(f"{C.GRAY}[{_ts()}]{C.RESET} {C.CYAN}{C.BOLD}[{tag}]{C.RESET} {msg}")
+    print(f"{C.GRAY}[{_ts()}]{C.RESET} {C.ACCENT}{C.BOLD}[{tag}]{C.RESET} {msg}")
 
 
 def ok(msg, tag="OK"):
@@ -23,7 +23,7 @@ def error(msg, tag="ERROR"):
 
 
 def step(msg, tag="STEP"):
-    print(f"{C.GRAY}[{_ts()}]{C.RESET} {C.MAGENTA}{C.BOLD}[{tag}]{C.RESET} {msg}")
+    print(f"{C.GRAY}[{_ts()}]{C.RESET} {C.ACCENT_DIM}{C.BOLD}[{tag}]{C.RESET} {msg}")
 
 
 def header(msg):
