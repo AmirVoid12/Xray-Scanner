@@ -206,7 +206,7 @@ Xray-Scanner/
 
 ## 🧑‍💻 Development
 
-Every push runs CI (ShellCheck for `install.sh`, compile and smoke checks on Python 3.9–3.13). Pushing a `v*` tag publishes a release.
+Every push runs CI (ShellCheck for `install.sh`, compile and smoke checks on Python 3.10–3.13). Pushing a `v*` tag publishes a release.
 
 ## 📄 License
 

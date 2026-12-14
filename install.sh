@@ -32,7 +32,7 @@ if [[ -t 1 ]]; then
 else
   B=""; G=""; Y=""; R=""; C=""; N=""
 fi
-if [[ -t 1 ]]; then D=$'\033[2m'; M=$'\033[35m'; else D=""; M=""; fi
+if [[ -t 1 ]]; then D=$'\033[2m'; else D=""; fi
 step() { echo "${C}${B} ▸${N} ${B}$*${N}"; }
 ok()   { echo "${G}${B} ✔${N} $*"; }
 warn() { echo "${Y}${B} ⚠${N} $*" >&2; }
